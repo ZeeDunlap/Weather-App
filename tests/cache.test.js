@@ -1,9 +1,12 @@
 import { expect, test } from "@jest/globals";
 import {
   getCachedAirQuality,
+  getCachedSummary,
   getCachedWeather,
   saveCachedAirQuality,
+  saveCachedSummary,
   saveCachedWeather,
+  removeCachedSummary,
 } from "../src/services/weatherCache.js";
 
 function createStorage() {
@@ -45,4 +48,21 @@ test("clears malformed cached JSON instead of treating it as valid weather", () 
 
   expect(getCachedWeather("63701", "metric", Date.now(), storage)).toBeNull();
   expect(storage.getItem("atmosai-weather:63701:metric")).toBeNull();
+});
+
+test("caches a summary for its matching weather timestamp and units", () => {
+  const storage = createStorage();
+  const now = 1_800_000_000_000;
+  const summary = { summary: "Light rain today.", suggestion: "Bring an umbrella." };
+  saveCachedSummary("63701", "metric", "2026-11-30T12:00:00.000Z", summary, now, storage);
+
+  expect(getCachedSummary("63701", "metric", "2026-11-30T12:00:00.000Z", now, storage).data)
+    .toEqual(summary);
+  expect(getCachedSummary("63701", "imperial", "2026-11-30T12:00:00.000Z", now, storage))
+    .toBeNull();
+  expect(getCachedSummary("63701", "metric", "2026-11-30T13:00:00.000Z", now, storage))
+    .toBeNull();
+  removeCachedSummary("63701", "metric", "2026-11-30T12:00:00.000Z", storage);
+  expect(getCachedSummary("63701", "metric", "2026-11-30T12:00:00.000Z", now, storage))
+    .toBeNull();
 });

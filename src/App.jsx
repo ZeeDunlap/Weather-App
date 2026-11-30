@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import {
   CACHE_LIFETIME_MS,
   getCachedAirQuality,
+  getCachedSummary,
   getCachedWeather,
   removeCachedAirQuality,
+  removeCachedSummary,
   removeCachedWeather,
   saveCachedAirQuality,
+  saveCachedSummary,
   saveCachedWeather,
 } from "./services/weatherCache.js";
 import { summarizeFiveDays } from "./services/forecast.js";
@@ -24,12 +27,16 @@ function App() {
   const [weather, setWeather] = useState(null);
   const [airQuality, setAirQuality] = useState(null);
   const [airQualityError, setAirQualityError] = useState("");
+  const [weatherSummary, setWeatherSummary] = useState(null);
+  const [summaryError, setSummaryError] = useState("");
+  const [summaryLoading, setSummaryLoading] = useState(false);
   const [savedLocations, setSavedLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [storageError, setStorageError] = useState("");
   const [weatherRefreshKey, setWeatherRefreshKey] = useState(0);
   const [airQualityRefreshKey, setAirQualityRefreshKey] = useState(0);
+  const [summaryRefreshKey, setSummaryRefreshKey] = useState(0);
 
   useEffect(() => {
     try {
@@ -97,6 +104,80 @@ function App() {
       active = false;
     };
   }, [units, zip, weatherRefreshKey]);
+
+  useEffect(() => {
+    let active = true;
+    if (!weather) {
+      setWeatherSummary(null);
+      setSummaryError("");
+      setSummaryLoading(false);
+      return undefined;
+    }
+
+    async function loadWeatherSummary() {
+      setWeatherSummary(null);
+      setSummaryError("");
+      setSummaryLoading(true);
+      try {
+        const cached = getCachedSummary(
+          weather.location.zip,
+          units,
+          weather.retrievedAt,
+        );
+        if (cached) {
+          if (active) setWeatherSummary(cached.data);
+          return;
+        }
+        if (!navigator.onLine) {
+          if (active) setSummaryError("AI summary is unavailable while offline.");
+          return;
+        }
+
+        const response = await fetch("/api/summary", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            weather: {
+              location: weather.location,
+              current: weather.current,
+              forecast: { list: weather.forecast?.list?.slice(0, 8) || [] },
+              units: weather.units,
+            },
+          }),
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "The AI summary could not be generated.");
+        }
+        if (active) {
+          setWeatherSummary(payload);
+          saveCachedSummary(weather.location.zip, units, weather.retrievedAt, payload);
+        }
+      } catch (requestError) {
+        if (active) setSummaryError(requestError.message);
+      } finally {
+        if (active) setSummaryLoading(false);
+      }
+    }
+
+    loadWeatherSummary();
+    return () => {
+      active = false;
+    };
+  }, [weather, units, summaryRefreshKey]);
+
+  useEffect(() => {
+    if (!weatherSummary || !weather) return undefined;
+    const cached = getCachedSummary(weather.location.zip, units, weather.retrievedAt);
+    if (!cached) return undefined;
+
+    const remaining = Math.max(CACHE_LIFETIME_MS - (Date.now() - cached.savedAt), 0);
+    const timer = setTimeout(() => {
+      removeCachedSummary(weather.location.zip, units, weather.retrievedAt);
+      setSummaryRefreshKey((key) => key + 1);
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [weatherSummary, weather, units]);
 
   useEffect(() => {
     let active = true;
@@ -332,6 +413,30 @@ function App() {
               Updated {new Date(weather.retrievedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             </p>
           </article>
+        )}
+
+        {weather && (
+          <section className="summary-card" aria-labelledby="summary-title" aria-live="polite">
+            <div className="summary-heading">
+              <div>
+                <p className="eyebrow">GEMINI WEATHER GUIDE</p>
+                <h2 id="summary-title">Your day, at a glance</h2>
+              </div>
+              <span className="summary-sparkle" aria-hidden="true">✦</span>
+            </div>
+            {summaryLoading && <p className="status-message">Generating your weather summary…</p>}
+            {summaryError && <p className="summary-error" role="alert">{summaryError}</p>}
+            {weatherSummary && (
+              <>
+                <p className="summary-text">{weatherSummary.summary}</p>
+                <p className="suggestion-text">
+                  <strong>Suggestion</strong>
+                  <span>{weatherSummary.suggestion}</span>
+                </p>
+                <p className="summary-disclosure">AI-generated from the weather data shown above.</p>
+              </>
+            )}
+          </section>
         )}
 
         {weather && (

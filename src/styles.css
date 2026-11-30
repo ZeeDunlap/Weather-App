@@ -70,6 +70,16 @@ button, input, select { font: inherit; }
 .condition-value { font-weight: 600; font-size: 14px; }
 .aqi-error { margin: 14px 0 0; color: #f5d490; font-size: 12px; }
 .retrieved-at { margin-top: 19px; text-align: right; font-size: 11px; }
+.summary-card { margin-top: 22px; padding: 23px 26px; border: 1px solid #85d8ea35; border-radius: 18px; background: linear-gradient(140deg, #1d354f, #1b2945 78%); }
+.summary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.summary-heading .eyebrow { margin: 0 0 8px; }
+.summary-heading h2 { margin: 0; font: 700 20px Manrope, sans-serif; }
+.summary-sparkle { color: var(--accent); font-size: 22px; }
+.summary-text { margin: 18px 0; color: #e8eef8; font-size: 15px; line-height: 1.65; }
+.suggestion-text { display: flex; gap: 8px; margin: 0; padding: 13px 15px; border-radius: 11px; color: #e1edf6; background: #85d8ea12; font-size: 13px; line-height: 1.5; }
+.suggestion-text strong { flex: 0 0 auto; color: var(--accent); }
+.summary-disclosure { margin: 13px 0 0; color: var(--muted); font-size: 10px; }
+.summary-error { margin: 16px 0 0; color: #f5d490; font-size: 13px; line-height: 1.5; }
 .forecast-section { margin-top: 38px; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 15px; }
 .section-heading .eyebrow { margin-bottom: 8px; }
