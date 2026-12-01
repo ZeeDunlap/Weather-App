@@ -19,7 +19,7 @@ export class GeminiApiError extends Error {
 
 export function createGeminiApi({
   apiKey,
-  model = "gemini-3.8-flash",
+  model = "gemini-3.5-flash-lite",
   fetchImpl = fetch,
   attempts = 3,
   timeoutMs = 10000,
