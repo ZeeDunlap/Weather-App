@@ -1,3 +1,5 @@
+[![Tests](https://github.com/ZeeDunlap/Weather-App/actions/workflows/test.yml/badge.svg)](https://github.com/ZeeDunlap/Weather-App/actions/workflows/test.yml)
+
 # Weather-App (AtmosAI)
 A weather app created using React JS and the Open Weather Map API
 
