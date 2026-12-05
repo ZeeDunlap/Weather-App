@@ -43,7 +43,7 @@ test("generates a structured Gemini summary using server-side credentials", asyn
 
   const result = await api.generateSummary(weather);
 
-  expect(requestUrl.pathname).toBe("/v1beta/models/gemini-3.8-flash:generateContent");
+  expect(requestUrl.pathname).toBe("/v1beta/models/gemini-3.5-flash-lite:generateContent");
   expect(requestUrl.search).toBe("");
   expect(requestOptions.headers["x-goog-api-key"]).toBe("private-test-key");
   expect(requestOptions.body).toContain('"responseMimeType":"application/json"');
@@ -51,7 +51,7 @@ test("generates a structured Gemini summary using server-side credentials", asyn
   expect(prompt).toContain('"condition":"light rain"');
   expect(result.summary).toMatch(/Light rain/);
   expect(result.suggestion).toMatch(/umbrella/);
-  expect(result.model).toBe("gemini-3.8-flash");
+  expect(result.model).toBe("gemini-3.5-flash-lite");
   expect(result.generatedAt).toBeTruthy();
 });
 
